@@ -11,10 +11,13 @@ def metrics(y, predictions):
     corr = None
     if len(y) > 1 and np.std(y) > 0 and np.std(p) > 0:
         corr = float(np.corrcoef(y, p)[0, 1])
+    y_seven = np.rint(np.clip(y, -3, 3))
+    p_seven = np.rint(np.clip(p, -3, 3))
+    acc7_correct = int(np.count_nonzero(y_seven == p_seven))
     result = {'n_all': len(y), 'n_nonzero': int(np.sum(y != 0)),
               'mae': float(np.abs(y - p).mean()), 'corr': corr,
-              'acc7': float((np.rint(np.clip(y, -3, 3)) == np.rint(np.clip(p, -3, 3))).mean() * 100),
-              'acc2': None, 'f1': None}
+              'acc7': 100.0 * acc7_correct / len(y),
+              'acc2': None, 'f1': None, 'acc7_correct': acc7_correct}
     keep = y != 0
     truth, pred = y[keep] > 0, p[keep] >= 0
     if keep.any():

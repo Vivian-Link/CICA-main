@@ -2,11 +2,13 @@
 
 Computes benchmark metrics, fixed-reference subgroup comparisons and
 continuous-target reliability diagnostics. Requires Python 3.10+ and NumPy.
-See README.md for the input schema and invocation.
+See docs/experiments.md for the input schema and invocation.
 """
 from pathlib import Path
 import argparse, csv, json, itertools
 import numpy as np
+
+from src.cica.metrics import metrics as benchmark_metrics
 
 MODS = ('L', 'V', 'A')
 SYNTHETIC = 'SMOKE_TEST'
@@ -39,22 +41,12 @@ def corr(x, y):
     return float(np.corrcoef(x, y)[0, 1])
 
 def metrics(y, p):
-    out = {'n_all':len(y), 'n_nonzero':int(np.sum(y != 0)),
-           'mae':mean(np.abs(y-p)), 'corr':corr(y,p)}
     if not len(y):
-        return dict(out, f1=None, acc2=None, acc7=None)
-    out['acc7'] = float(np.mean(np.rint(np.clip(y,-3,3)) == np.rint(np.clip(p,-3,3)))*100)
-    mask = y != 0; yy = y[mask] > 0; pp = p[mask] >= 0
-    if not len(yy):
-        return dict(out, f1=None, acc2=None)
-    f1 = 0.
-    for c in (False, True):
-        tp = int(np.sum((yy==c)&(pp==c)))
-        fp = int(np.sum((yy!=c)&(pp==c)))
-        fn = int(np.sum((yy==c)&(pp!=c)))
-        den = 2*tp + fp + fn
-        f1 += np.sum(yy==c)/len(yy) * (2*tp/den if den else 0.)
-    return dict(out, f1=float(f1*100), acc2=float(np.mean(yy==pp)*100))
+        return dict(n_all=0, n_nonzero=0, mae=None, corr=None, acc7=None, f1=None,
+                    acc2=None, acc7_correct=0)
+    result = benchmark_metrics(y, p)
+    return {key: result[key] for key in
+            ('n_all', 'n_nonzero', 'mae', 'corr', 'acc7', 'f1', 'acc2', 'acc7_correct')}
 
 def average_rows(rows, by, values):
     out=[]; groups={}

@@ -18,7 +18,9 @@ The `results` directory stores the experimental tables in CSV format. `metadata.
 | `objective_ablation.csv` | Objective-function comparisons |
 | `missing_modalities.csv` | Structured and random missingness |
 
-Training exports retain the dataset, model, seed and checkpoint identity. Empty result cells denote statistics absent from the corresponding source table.
+Training exports retain the dataset, model, seed and checkpoint identity. The benchmark table follows the manuscript, including the BERT variants of TFN and LMF. Published baseline scores retain their source protocols. For binary metrics with both protocols available, the benchmark table uses the neutral-excluded scores. Empty cells denote unreported scores.
+
+For CICA, Acc-7 is computed over the full test split. Predictions and references are clipped to `[-3, 3]` and rounded to the nearest integer with ties to even. Each seed's `test_metrics.json`, the `per_seed` entries in `summary.json`, and the paired evaluator's `overall_per_seed.csv` record `acc7_correct` and `n_all`. Report the arithmetic mean of the unrounded per-seed percentages. MOSI CICA Acc-7 is unreported in the released table.
 
 ## Missing modalities
 

@@ -199,6 +199,8 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(score['f1'], 100.)
         self.assertEqual(score['acc2'], 100.)
         self.assertEqual(score['acc7'], 60.)
+        self.assertEqual(score['acc7_correct'], 3)
+        self.assertEqual(score['n_all'], 5)
         self.assertIsNone(metrics([0.], [1.])['f1'])
 
     def test_parameter_inventory_and_dimension_formula(self):

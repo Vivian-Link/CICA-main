@@ -22,13 +22,18 @@
     "corr": "Pearson correlation on all references",
     "acc2": "Accuracy on non-neutral references; prediction >= 0 is positive",
     "weighted_f1": "Support-weighted binary F1 on non-neutral references",
-    "acc7": "Clip to [-3,3] and round to nearest integer with ties to even"
+    "acc7": "Percentage correct over all references after clipping to [-3,3] and rounding to the nearest integer with ties to even"
   },
   "units": {
     "acc2": "percent",
     "weighted_f1": "percent",
     "acc7": "percent"
   },
+  "benchmark_sources": "CICA uses the metrics above. Published baselines retain the metrics from their source papers. Where two binary protocols are reported, the benchmark table uses the neutral-excluded scores.",
   "standard_deviation": "Sample standard deviation where present",
-  "missing_values": "Empty cells correspond to entries absent from the source table"
+  "missing_values": "Empty cells denote scores unreported in the manuscript.",
+  "benchmark_notes": {
+    "MOSI CICA Acc-7": "No score is reported in this release.",
+    "missing_modalities.csv": "The CICA row corresponds to the manuscript. The other rows are retained from the earlier release."
+  }
 }
