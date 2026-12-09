@@ -30,11 +30,21 @@ class MissingnessTests(unittest.TestCase):
         def run(size):
             batches = [collate(records[i:i + size]) for i in range(0, len(records), size)]
             return evaluate(model, batches, 'cpu', metadata=dict(dataset='SMOKE', data_status='SMOKE_TEST'),
-                            seed=11, split='test', missing_rate=.7)[1]
-        a, b = run(3), run(7)
-        for x, y in zip(a, b):
+                            seed=11, split='test', missing_rate=.3)[1]
+        a, b = run(1), run(7)
+        complete = [all(record['observed_' + m] for m in 'LVA') for record in a]
+        self.assertTrue(any(complete))
+        self.assertFalse(all(complete))
+        for x, y, is_complete in zip(a, b, complete):
             for m in 'LVA':
                 self.assertEqual(x['observed_' + m], y['observed_' + m])
+                if is_complete:
+                    self.assertAlmostEqual(x['omega_' + m], y['omega_' + m], places=6)
+                else:
+                    self.assertEqual(x['omega_' + m], '')
+                    self.assertEqual(y['omega_' + m], '')
+            if is_complete:
+                self.assertAlmostEqual(sum(y['omega_' + m] for m in 'LVA'), 1., places=6)
             self.assertAlmostEqual(x['yhat'], y['yhat'], places=5)
 
 

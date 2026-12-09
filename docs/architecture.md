@@ -1,17 +1,17 @@
-# Architecture and numerical conventions
+# CICA-Net architecture and numerical conventions
 
-The modality order is language, visual and acoustic (`L`, `V`, `A`). The hidden state has dimension 128 by default. Model inputs are variable-length encoded feature sequences, or BERT token identifiers for language. The output regression is unconstrained; clipping is applied only by the seven-class evaluation metric.
+The model class is `CICANet`, with `CICA` retained as an import alias. The modality order is language, visual and acoustic (`L`, `V`, `A`). The hidden state has dimension 128 by default. Model inputs are variable-length encoded feature sequences, or BERT token identifiers for language. The output regression is unconstrained; clipping is applied only by the seven-class evaluation metric.
 
 | Equations | Operation | Code |
 |---|---|---|
-| 1–4 | Sequence projection, masked attention pooling and layer normalization | `CICA.encode`, `AttentionPool` |
-| 5–8 | Feature-wise shared/private partition; tied shared map | `CICA.decouple` |
-| 9–15 | Symmetric agreement edges, neighborhood messages, scalar support and consensus gate | `CICA.reason` |
-| 16–21 | Private barycenter, cosine disagreement, relational descriptor and raw/bounded conflict | `CICA.reason` |
-| 22–29 | Private/consensus heads, normalized entropy and Jensen–Shannon divergence, predictive reliability | `CICA.reason`, `uncertainty_and_divergence` |
-| 30–34 | Signed utility, scalar allocation and reliability-conditioned vector correction | `inference_weights`, `CICA.reason` |
+| 1–4 | Sequence projection, masked attention pooling and layer normalization | `CICANet.encode`, `AttentionPool` |
+| 5–8 | Feature-wise shared/private partition; tied shared map | `CICANet.decouple` |
+| 9–15 | Symmetric agreement edges, neighborhood messages, scalar support and consensus gate | `CICANet.reason` |
+| 16–21 | Private barycenter, cosine disagreement, relational descriptor and raw/bounded conflict | `CICANet.reason` |
+| 22–29 | Private/consensus heads, normalized entropy and Jensen–Shannon divergence, predictive reliability | `CICANet.reason`, `uncertainty_and_divergence` |
+| 30–34 | Signed utility, scalar allocation and reliability-conditioned vector correction | `inference_weights`, `CICANet.reason` |
 | 35–36 | Fused supervision and auxiliary private/consensus supervision | `objective` |
-| 37–43 | Leave-one-out recomputation and full-view reconstruction priorities | `CICA.forward`, `reconstruction_weights`, `objective` |
+| 37–43 | Leave-one-out recomputation and full-view reconstruction priorities | `CICANet.forward`, `reconstruction_weights`, `objective` |
 | 44–46 | Conditional signed derivatives | `tests/test_model.py` |
 | 47–51 | Shared consistency, squared shared/private cosine, detached reliability target and six-term objective | `objective`, `reliability_target` |
 | 52–53 | Exhaustive MAE identity and target calibration gap | `evaluate_predictions.py` |
@@ -32,7 +32,7 @@ Cross-entropy is evaluated from logits with stable log-softmax semantics. Privat
 
 `exp(-abs(private_y-y)/kappa)` is detached as a complete target expression. Gradients through the learned reliability score remain active. Reconstruction targets `H_m` are not detached: the equation contains no stop-gradient on that target. Full-view reliability/conflict and the reconstruction weights are also differentiable.
 
-Each reconstruction decoder receives a fresh cross-modal pass with its target excluded. Encoded and intrinsic shared/private states can be cached because they contain no cross-modal operations; the private center, messages, consensus, relational descriptors, conflicts, class divergence, reliability, gate and scalar weights are recomputed. Excluded slots are zero after biased maps. Gradient tests verify zero dependence of each decoder input on the excluded state.
+Each reconstruction decoder receives a fresh cross-modal pass with its target excluded. Encoded and intrinsic shared/private states can be cached because they contain no cross-modal operations; the private center, messages, consensus, relational descriptors, conflicts, class divergence, reliability, gate and scalar weights are recomputed. Excluded slots are zero after biased maps. Gradient tests verify zero dependence of each decoder input on the excluded state. Reconstruction weights are defined for full-view utterances. If a mixed batch contains complete utterances, the model returns their weights and zeroes the incomplete rows.
 
 ## Parameter accounting
 

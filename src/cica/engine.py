@@ -16,7 +16,7 @@ from torch.nn.utils import clip_grad_norm_
 from torch.utils.data import DataLoader
 from .config import ModelConfig, LossConfig, MODALITIES
 from .data import collate, load_bundle, fit_normalization, file_sha256
-from .model import CICA
+from .model import CICANet
 from .losses import objective
 from .metrics import metrics
 
@@ -81,6 +81,7 @@ def evaluate(model, batches, device, *, metadata, seed, split, drop=(), missing_
             values = {k: out[k].detach().cpu().numpy() for k in
                       ['yhat', 'private_y', 'reliability', 'conflict', 'conflict_raw', 'alpha']}
             omega = None if out['omega'] is None else out['omega'].cpu().numpy()
+            full_view = observed.all(axis=-1)
             for i, uid in enumerate(batch['ids']):
                 row = dict(data_status=metadata['data_status'], dataset=metadata['dataset'],
                            split=split, seed=str(seed), model=model.config.variant.upper(),
@@ -91,7 +92,7 @@ def evaluate(model, batches, device, *, metadata, seed, split, drop=(), missing_
                     for name, key in [('private', 'private_y'), ('r', 'reliability'),
                                       ('C', 'conflict'), ('raw_C', 'conflict_raw'), ('alpha', 'alpha')]:
                         row[name + '_' + m] = float(values[key][i, j]) if observed[i, j] else ''
-                    row['omega_' + m] = float(omega[i, j]) if omega is not None else ''
+                    row['omega_' + m] = float(omega[i, j]) if omega is not None and full_view[i] else ''
                 records.append(row)
     return metrics([r['y'] for r in records], [r['yhat'] for r in records]), records
 
@@ -144,7 +145,7 @@ def train(config, data, output, seeds, variant, device):
         seed_everything(seed)
         run = output / f'seed_{seed}'
         run.mkdir()
-        model = CICA(ModelConfig(**model_spec)).to(device)
+        model = CICANet(ModelConfig(**model_spec)).to(device)
         write_json(run / 'model_spec.json', dict(configuration=asdict(model.config),
             **model.parameter_inventory()))
         backbone, new = [], []
@@ -222,7 +223,7 @@ def predict(checkpoint_path, data, output, split, device, drop=(), missing_rate=
         expected_dataset=checkpoint['metadata']['dataset'], normalization=checkpoint['normalization'])
     if any(file_sha256(ds.path) != checkpoint['data_sha256'][s] for s, ds in datasets.items()):
         raise ValueError('Prediction dataset differs from the checkpoint dataset')
-    model = CICA(c, load_pretrained=False).to(device)
+    model = CICANet(c, load_pretrained=False).to(device)
     model.load_state_dict(checkpoint['model'])
     scores, records = evaluate(model, loader(datasets[split], checkpoint['training']['batch_size'],
         seed=checkpoint['seed']), device, metadata=metadata, seed=checkpoint['seed'], split=split,

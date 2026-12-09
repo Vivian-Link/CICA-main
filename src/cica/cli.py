@@ -5,7 +5,7 @@ from .engine import train, predict
 
 
 def main():
-    parser = argparse.ArgumentParser(prog='cica', description='CICA training and prediction')
+    parser = argparse.ArgumentParser(prog='cica', description='CICA-Net training and prediction')
     commands = parser.add_subparsers(dest='command', required=True)
     t = commands.add_parser('train')
     t.add_argument('--config', required=True)

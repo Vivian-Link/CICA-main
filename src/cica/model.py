@@ -1,4 +1,4 @@
-"""CICA encoders, evidence graph, reliability head and signed arbitration."""
+"""CICA-Net encoders, evidence graph, reliability head and signed arbitration."""
 from __future__ import annotations
 
 import math
@@ -77,7 +77,7 @@ class AttentionPool(nn.Module):
         return torch.where(valid[:, None], state, 0.)
 
 
-class CICA(nn.Module):
+class CICANet(nn.Module):
     def __init__(self, config: ModelConfig, *, load_pretrained: bool = True):
         super().__init__()
         self.config = config
@@ -246,8 +246,9 @@ class CICA(nn.Module):
         out.update(encoded=encoded, shared=shared, private=private,
                    yhat=self.regressor(out['fused']).squeeze(-1),
                    logits=self.classifier(out['fused']))
+        full_view = observed.all(dim=-1)
         if reconstruct:
-            if not bool(observed.all()):
+            if not bool(full_view.all()):
                 raise ValueError("The six-term training objective requires complete input")
             recon = []
             for target in range(3):
@@ -256,6 +257,14 @@ class CICA(nn.Module):
                 masked = self.reason(shared, private, retained)
                 recon.append(self.decoders[target](masked['fused']))
             out['reconstructed'] = torch.stack(recon, 1)
-        out['omega'] = reconstruction_weights(out['reliability'], out['conflict'],
-            self.config.rec_temperature, self.config.eta, self.config.omega_min) if bool(observed.all()) else None
+        out['omega'] = None
+        if bool(full_view.any()):
+            omega = reconstruction_weights(out['reliability'], out['conflict'],
+                self.config.rec_temperature, self.config.eta, self.config.omega_min)
+            # Only complete utterances have full-view reconstruction weights.
+            out['omega'] = omega.masked_fill(~full_view[:, None], 0.)
         return out
+
+
+# Retain the original import name for existing users.
+CICA = CICANet

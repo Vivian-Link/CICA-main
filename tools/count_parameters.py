@@ -5,7 +5,7 @@ from pathlib import Path
 import torch
 from cica.config import ModelConfig
 from cica.data import file_sha256
-from cica.model import CICA
+from cica.model import CICANet
 
 
 def main():
@@ -19,7 +19,7 @@ def main():
     checkpoint = torch.load(args.checkpoint, map_location='meta', weights_only=True)
     config = ModelConfig(**checkpoint['model_config'])
     with torch.device('meta'):
-        model = CICA(config, load_pretrained=False)
+        model = CICANet(config, load_pretrained=False)
     # Strict shape/key validation ties the count to this checkpoint, rather than a separate model.
     model.load_state_dict(checkpoint['model'], strict=True)
     report = dict(checkpoint_sha256=file_sha256(args.checkpoint),
