@@ -8,21 +8,6 @@ CICA-Net predicts utterance-level sentiment from language, visual behaviour and 
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A["Language, vision and audio"] --> B["Encode and split into shared and private states"]
-    B --> C["Shared states: agreement graph"]
-    B --> D["Private states: conflict and reliability"]
-    C --> E["Consensus representation"]
-    E --> D
-    E --> F["Gated fusion"]
-    D -->|"Inference weights"| F
-    F --> G["Sentiment score and auxiliary polarity"]
-    B --> H["Training: omit one modality and recompute fusion"]
-    H --> I["Reconstruct the held-out encoding"]
-    D -. "Full-view reconstruction weights" .-> I
-```
-
 - **Consensus path.** A graph of shared states estimates the sentiment evidence supported across the observed streams.
 - **Private path.** Each modality contributes its own representation. Its reliability score uses relational conflict, predictive entropy and divergence from the consensus distribution.
 - **Prediction and reconstruction.** At inference, the scoring rule penalises conflict in proportion to estimated unreliability. During training, the reconstruction rule increases priority for conflicts supported by reliable private predictions. The decoder recomputes fusion with the target stream held out, and the reconstruction loss uses weights from the complete input.
